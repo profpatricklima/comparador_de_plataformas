@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octalysis em ℝ⁸ · Comparador de plataformas</title>
+<meta name="description" content="Modelagem matemática do Octalysis: compare duas plataformas pelo escore, índices, área do octógono, distância e similaridade do cosseno.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,4 82.5,17.5 96,50 82.5,82.5 50,96 17.5,82.5 4,50 17.5,17.5' fill='%230F6B73'/%3E%3Cpolygon points='50,12.3 67.9,32.1 85.9,50 63.7,63.7 50,89.6 33.7,66.3 16.9,50 29.8,29.8' fill='%23E9A23B'/%3E%3C/svg%3E">
+<style>
+  /* ---------- Paleta (a mesma da apresentação) ---------- */
+  :root {
+    --tinta: #14323C;
+    --petroleo: #0B3C49;
+    --fundo: #EEF4F4;
+    --linha: #D5E3E3;
+    --suave: #5E7C7C;
+    --ambar: #E9A23B;
+    --vermelho: #C8553D;
+    --A: #0F6B73;
+    --A-texto: #0F6B73;
+    --A-claro: rgba(15, 107, 115, 0.18);
+    --A-tinta: rgba(15, 107, 115, 0.08);
+    --B: #D98A1E;
+    --B-texto: #A35C0C;
+    --B-claro: rgba(233, 162, 59, 0.26);
+    --B-tinta: rgba(233, 162, 59, 0.12);
+    --sombra: 0 8px 28px rgba(11, 60, 73, 0.09);
+    --raio: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    color: var(--tinta);
+    background: linear-gradient(180deg, var(--fundo) 0%, #F6FAFA 45%, #FFFFFF 100%);
+    font-family: Calibri, Carlito, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  h1, h2, h3, .serif { font-family: Cambria, Georgia, "Times New Roman", serif; }
+
+  /* ---------- Cabeçalho ---------- */
+  .topo {
+    background: linear-gradient(120deg, var(--petroleo) 0%, #0E5560 60%, var(--A) 100%);
+    color: #fff;
+    padding: 26px 32px 24px;
+  }
+  .topo-dentro { max-width: 1320px; margin: 0 auto; display: flex; gap: 22px; align-items: center; }
+  .topo svg { flex: 0 0 auto; width: 64px; height: 64px; }
+  .topo .sobre { margin: 0; color: var(--ambar); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; }
+  .topo h1 { margin: 2px 0 4px; font-size: 34px; line-height: 1.15; }
+  .topo .sub { margin: 0; color: #D6E7E8; font-size: 16px; }
+
+  main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 40px; }
+
+  /* ---------- Exemplos prontos ---------- */
+  .exemplos { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 20px; }
+  .exemplos > span { font-weight: 700; color: var(--suave); margin-right: 4px; }
+  .exemplos button {
+    font: inherit; font-size: 15px; cursor: pointer;
+    border: 1px solid var(--linha); background: #fff; color: var(--tinta);
+    padding: 7px 14px; border-radius: 999px; box-shadow: 0 1px 2px rgba(11,60,73,.05);
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .exemplos button:hover { border-color: var(--A); }
+  .exemplos button[aria-pressed="true"] { background: var(--A); border-color: var(--A); color: #fff; }
+  .exemplos button:focus-visible, .card button:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+
+  /* ---------- Cartões das plataformas ---------- */
+  .plataformas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+  .card {
+    background: #fff; border-radius: var(--raio); box-shadow: var(--sombra);
+    border-top: 7px solid var(--cor); padding: 16px 20px 18px;
+  }
+  .card[data-p="A"] { --cor: var(--A); --cor-texto: var(--A-texto); --cor-claro: var(--A-claro); --cor-tinta: var(--A-tinta); }
+  .card[data-p="B"] { --cor: var(--B); --cor-texto: var(--B-texto); --cor-claro: var(--B-claro); --cor-tinta: var(--B-tinta); }
+  .card-topo { display: flex; align-items: center; gap: 12px; }
+  .chip {
+    flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%;
+    background: var(--cor); color: #fff; display: grid; place-items: center;
+    font-weight: 800; font-size: 18px; font-family: Cambria, Georgia, serif;
+  }
+  .nome {
+    flex: 1 1 auto; min-width: 0; font: 700 24px Cambria, Georgia, serif; color: var(--tinta);
+    border: 0; border-bottom: 2px dashed transparent; background: transparent; padding: 2px 0;
+  }
+  .nome:hover { border-bottom-color: var(--linha); }
+  .nome:focus { outline: none; border-bottom-color: var(--cor); }
+  .zerar {
+    font: inherit; font-size: 14px; cursor: pointer; color: var(--suave);
+    background: transparent; border: 1px solid var(--linha); border-radius: 999px; padding: 5px 12px;
+  }
+  .zerar:hover { color: var(--tinta); border-color: var(--cor); }
+  .dica-uso { margin: 6px 0 0; font-size: 14px; color: var(--suave); }
+
+  .octo { display: block; width: 100%; max-width: 470px; margin: 4px auto 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+  .grade .aro { fill: none; stroke: var(--linha); stroke-width: 1; }
+  .grade .aro.externo { stroke: #B9CFCF; stroke-width: 1.5; fill: #FAFCFC; }
+  .grade .raio { stroke: #C9DADA; stroke-width: 1; }
+  .grade .escala { font-size: 9px; fill: #93AEAE; }
+  .selo circle { stroke-width: 1.6; }
+  .selo text { font-size: 12px; font-weight: 700; pointer-events: none; }
+  .selo.branco circle { fill: #fff; stroke: var(--A); }
+  .selo.branco text { fill: var(--A); }
+  .selo.neutro circle { fill: #E4ECEC; stroke: #9FB8B8; }
+  .selo.neutro text { fill: #46696A; }
+  .selo.preto circle { fill: var(--tinta); stroke: var(--tinta); }
+  .selo.preto text { fill: #fff; }
+  .nome-cd { font-size: 10.5px; fill: var(--suave); pointer-events: none; }
+  .poligono { fill: var(--cor-claro); stroke: var(--cor); stroke-width: 2.6; stroke-linejoin: round; }
+  .ponto { fill: #fff; stroke: var(--cor); stroke-width: 3; cursor: grab; transition: stroke-width .12s; }
+  .ponto:hover, .ponto.ativo { stroke-width: 5; }
+  .ponto:focus { outline: none; }
+  .ponto:focus-visible { stroke: var(--ambar); stroke-width: 5; }
+  body.arrastando, body.arrastando .octo, body.arrastando .ponto { cursor: grabbing; }
+  .balao rect { fill: var(--tinta); }
+  .balao text { fill: #fff; font-size: 12px; font-weight: 700; }
+
+  .perfil { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 10px; }
+  .perfil span { font-size: 14px; background: var(--cor-tinta); color: var(--tinta); padding: 4px 12px; border-radius: 999px; }
+  .perfil b { color: var(--cor-texto); }
+
+  .controles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 18px; border-top: 1px solid var(--linha); padding-top: 12px; }
+  .linha { display: grid; grid-template-columns: 26px minmax(0, 1fr) 30px; grid-template-rows: auto auto; align-items: center; column-gap: 8px; padding: 3px 6px; border-radius: 10px; transition: background .15s; }
+  .linha.ativo { background: var(--cor-tinta); }
+  .linha .mini { grid-row: 1; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; border: 1.6px solid; }
+  .mini.branco { background: #fff; color: var(--A); border-color: var(--A); }
+  .mini.neutro { background: #E4ECEC; color: #46696A; border-color: #9FB8B8; }
+  .mini.preto { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  .linha .rot { grid-row: 1; font-size: 14px; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .linha output { grid-row: 1; grid-column: 3; text-align: right; font-weight: 800; font-size: 18px; color: var(--cor-texto); font-variant-numeric: tabular-nums; }
+  .linha input[type=range] {
+    grid-row: 2; grid-column: 1 / span 3; width: 100%; margin: 8px 0 8px; cursor: pointer;
+    -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; outline: none;
+    background: linear-gradient(to right, var(--cor) 0%, var(--cor) var(--pct, 0%), #E1EBEB var(--pct, 0%), #E1EBEB 100%);
+  }
+  .linha input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--cor); box-shadow: 0 1px 4px rgba(11,60,73,.25);
+  }
+  .linha input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--cor); box-shadow: 0 1px 4px rgba(11,60,73,.25);
+  }
+  .linha input[type=range]::-moz-range-track { height: 6px; border-radius: 999px; background: transparent; }
+  .linha input[type=range]:focus-visible { box-shadow: 0 0 0 3px rgba(233,162,59,.6); }
+
+  /* ---------- Resultados ---------- */
+  h2 { font-size: 26px; margin: 34px 0 12px; }
+  .leitura {
+    background: #FFF7E8; border-left: 6px solid var(--ambar); border-radius: 12px;
+    padding: 12px 18px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(233,162,59,.12);
+  }
+  .leitura strong { display: block; color: #8A5A12; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; }
+  .leitura ul { margin: 0; padding-left: 20px; }
+  .leitura li { margin: 3px 0; }
+
+  .resultados { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .painel { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
+
+  .rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  thead th {
+    background: #F3F8F8; color: var(--suave); font-size: 13px; text-transform: uppercase; letter-spacing: .05em;
+    text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--linha);
+  }
+  thead th.plat { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--tinta); }
+  thead th.plat .bola { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid #E8F0F0; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr.grupo td { background: #F8FBFB; color: var(--suave); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 7px 14px; }
+  .medida b { display: block; font-size: 16px; }
+  .medida small { color: var(--suave); font-size: 13px; }
+  .formula { font-family: Cambria, Georgia, serif; font-style: italic; font-size: 15px; color: #3B5A5F; white-space: nowrap; }
+  .val { min-width: 128px; }
+  .val .num { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 6px; padding: 0 4px; margin-left: -4px; }
+  .val.A .num { color: var(--A-texto); }
+  .val.B .num { color: var(--B-texto); }
+  .val .maior { display: none; font-size: 11px; font-weight: 700; color: #fff; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 3px; }
+  .val.A .maior { background: var(--A); }
+  .val.B .maior { background: var(--B); }
+  .val.lider .maior { display: inline-block; }
+  .barra { display: block; height: 6px; background: #E6EFEF; border-radius: 999px; margin-top: 5px; overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .25s ease; }
+  .val.A .barra i { background: var(--A); }
+  .val.B .barra i { background: var(--B); }
+
+  .comparacao { padding: 18px 20px 20px; }
+  .comparacao h3 { margin: 0 0 2px; font-size: 21px; }
+  .comparacao .legenda { display: flex; gap: 16px; justify-content: center; font-size: 14px; margin: 2px 0 4px; flex-wrap: wrap; }
+  .legenda span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legenda .lA::before { background: var(--A); }
+  .legenda .lB::before { background: var(--B); }
+  .sobreposto { display: block; width: 100%; max-width: 320px; margin: 0 auto; }
+  .sobreposto .pA { fill: var(--A-claro); stroke: var(--A); stroke-width: 2.4; stroke-linejoin: round; }
+  .sobreposto .pB { fill: var(--B-claro); stroke: var(--B); stroke-width: 2.4; stroke-linejoin: round; }
+  .stat { border-top: 1px solid var(--linha); padding: 14px 2px 4px; }
+  .stat .titulo { font-weight: 700; font-size: 16px; }
+  .stat .formula { display: block; margin: 2px 0 6px; white-space: normal; }
+  .stat .grande { font-family: Cambria, Georgia, serif; font-size: 40px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; border-radius: 8px; padding: 0 4px; margin-left: -4px; }
+  .stat .grande small { font-size: 18px; font-weight: 400; color: var(--suave); margin-left: 6px; }
+  .stat .faixa { color: var(--suave); font-size: 14px; }
+  .stat .barra { height: 8px; }
+  .stat .barra i { background: linear-gradient(90deg, var(--A), var(--B)); }
+  .stat.indefinido .grande { color: var(--vermelho); font-size: 28px; }
+  .confere { font-size: 13.5px; color: var(--suave); margin-top: 8px; }
+
+  details { margin-top: 24px; background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 4px 20px; }
+  summary { cursor: pointer; font-weight: 700; padding: 12px 0; color: var(--tinta); }
+  summary:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; border-radius: 6px; }
+  .vetores { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 4px 0 16px; }
+  .vetores h4 { margin: 0 0 6px; font-size: 16px; }
+  .vetores p { margin: 3px 0; font-family: Cambria, Georgia, serif; font-size: 15.5px; }
+  .vetores p span { color: var(--suave); font-family: Calibri, Carlito, "Segoe UI", system-ui, sans-serif; font-size: 13.5px; }
+
+  footer { max-width: 1320px; margin: 0 auto; padding: 8px 24px 32px; color: var(--suave); font-size: 13.5px; }
+
+  /* resposta imediata: o número pisca quando muda */
+  @keyframes pisca { 0% { background: rgba(233,162,59,.55); } 100% { background: transparent; } }
+  .pisca { animation: pisca .7s ease-out; }
+
+  @media (max-width: 1080px) {
+    .plataformas, .resultados, .vetores { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .topo { padding: 20px 18px; }
+    .topo h1 { font-size: 26px; }
+    main { padding: 16px 12px 32px; }
+    .controles { grid-template-columns: minmax(0, 1fr); }
+    .formula { white-space: normal; }
+    tbody td, thead th { padding: 9px 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pisca { animation: none; }
+    .barra i { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-dentro">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <polygon points="50,4 82.5,17.5 96,50 82.5,82.5 50,96 17.5,82.5 4,50 17.5,17.5" fill="none" stroke="#E9A23B" stroke-width="5" stroke-linejoin="round"/>
+      <polygon points="50,12.3 67.9,32.1 85.9,50 63.7,63.7 50,89.6 33.7,66.3 16.9,50 29.8,29.8" fill="rgba(233,162,59,.35)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <p class="sobre">Modelagem matemática do Octalysis em ℝ⁸</p>
+      <h1>Comparador de plataformas</h1>
+      <p class="sub">Arraste os pontos no octógono ou use os controles: todas as medidas se atualizam na hora.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <nav class="exemplos" aria-label="Exemplos prontos">
+    <span>Exemplos:</span>
+    <button type="button" data-ex="xy">Produtos X e Y</button>
+    <button type="button" data-ex="escore">Mesmo escore, desenhos diferentes</button>
+    <button type="button" data-ex="teto">Teto de Cauchy–Schwarz</button>
+    <button type="button" data-ex="formato">Mesmo formato, intensidades diferentes</button>
+    <button type="button" data-ex="zerar">Zerar tudo</button>
+  </nav>
+
+  <section class="plataformas" aria-label="Avaliação das plataformas">
+    <article class="card" data-p="A">
+      <div class="card-topo">
+        <span class="chip" aria-hidden="true">A</span>
+        <input class="nome" type="text" value="Plataforma A" aria-label="Nome da plataforma A" maxlength="40">
+        <button type="button" class="zerar">Zerar</button>
+      </div>
+      <p class="dica-uso">Clique ou arraste sobre um raio para mudar a avaliação daquele core drive (0 a 10).</p>
+      <svg class="octo" viewBox="-222 -190 444 380" role="group" aria-label="Octógono da plataforma A"></svg>
+      <div class="perfil"></div>
+      <div class="controles"></div>
+    </article>
+    <article class="card" data-p="B">
+      <div class="card-topo">
+        <span class="chip" aria-hidden="true">B</span>
+        <input class="nome" type="text" value="Plataforma B" aria-label="Nome da plataforma B" maxlength="40">
+        <button type="button" class="zerar">Zerar</button>
+      </div>
+      <p class="dica-uso">Clique ou arraste sobre um raio para mudar a avaliação daquele core drive (0 a 10).</p>
+      <svg class="octo" viewBox="-222 -190 444 380" role="group" aria-label="Octógono da plataforma B"></svg>
+      <div class="perfil"></div>
+      <div class="controles"></div>
+    </article>
+  </section>
+
+  <h2>Medidas do modelo</h2>
+  <div class="leitura" aria-live="polite">
+    <strong>Leitura rápida</strong>
+    <ul id="leitura"></ul>
+  </div>
+
+  <section class="resultados">
+    <div class="painel rolagem">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Medida</th>
+            <th scope="col">Fórmula</th>
+            <th scope="col" class="plat"><span class="bola" style="background:var(--A)"></span><span id="th-A">Plataforma A</span></th>
+            <th scope="col" class="plat"><span class="bola" style="background:var(--B)"></span><span id="th-B">Plataforma B</span></th>
+          </tr>
+        </thead>
+        <tbody id="corpo"></tbody>
+      </table>
+    </div>
+
+    <div class="painel comparacao">
+      <h3>Comparação entre as duas</h3>
+      <div class="legenda"><span class="lA" id="leg-A">Plataforma A</span><span class="lB" id="leg-B">Plataforma B</span></div>
+      <svg class="sobreposto" id="sobreposto" viewBox="-160 -160 320 320" role="img" aria-label="Octógonos das duas plataformas sobrepostos"></svg>
+
+      <div class="stat" id="st-dist">
+        <div class="titulo">Distância entre as plataformas</div>
+        <span class="formula">‖x<sub>A</sub> − x<sub>B</sub>‖ = √Σ (a<sub>i</sub> − b<sub>i</sub>)²</span>
+        <div class="grande" id="v-dist">0</div>
+        <div class="faixa">quanto as avaliações diferem, no nível e no formato · de 0 (iguais) a 10√8 ≈ 28,28</div>
+        <span class="barra"><i id="b-dist"></i></span>
+        <div class="confere" id="confere"></div>
+      </div>
+
+      <div class="stat" id="st-cos">
+        <div class="titulo">Similaridade do cosseno</div>
+        <span class="formula">cos θ = ⟨x<sub>A</sub>, x<sub>B</sub>⟩ / (‖x<sub>A</sub>‖ ‖x<sub>B</sub>‖), com x<sub>A</sub> ≠ 0 e x<sub>B</sub> ≠ 0</span>
+        <div class="grande" id="v-cos">0</div>
+        <div class="faixa" id="f-cos">só o formato do perfil · de 0 a 1 (1 = mesmas forças e fraquezas em proporção)</div>
+        <span class="barra"><i id="b-cos"></i></span>
+      </div>
+    </div>
+  </section>
+
+  <details>
+    <summary>Ver os vetores (x, v e Pv) de cada plataforma</summary>
+    <div class="vetores" id="vetores"></div>
+  </details>
+</main>
+
+<footer>
+  Octalysis: Yu-kai Chou. Nomes dos core drives em português: Fragelli e Ruskowski (2024).
+  O modelo compara o desenho motivacional segundo o Octalysis; ele não mede aprendizagem.
+  · Pesquisa PROFMAT/UnB — Patrick Lima.
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Dados do Octalysis ---------- */
+  const CD = [
+    { n: 1, nome: 'Significado Épico e Chamado',              curto: ['Significado', 'Épico'],  grupo: 'branco' },
+    { n: 2, nome: 'Desenvolvimento e Realização',             curto: ['Desenvolvimento'],       grupo: 'branco' },
+    { n: 3, nome: 'Empoderamento da Criatividade e Feedback', curto: ['Criatividade'],          grupo: 'branco' },
+    { n: 4, nome: 'Propriedade e Posse',                      curto: ['Propriedade', 'e Posse'], grupo: 'neutro' },
+    { n: 5, nome: 'Influência Social e Pertencimento',        curto: ['Influência', 'Social'],  grupo: 'neutro' },
+    { n: 6, nome: 'Escassez e Impaciência',                   curto: ['Escassez'],              grupo: 'preto' },
+    { n: 7, nome: 'Imprevisibilidade e Curiosidade',          curto: ['Imprevisibilidade'],     grupo: 'preto' },
+    { n: 8, nome: 'Perda e Evitação',                         curto: ['Perda e', 'Evitação'],   grupo: 'preto' },
+  ];
+  const ORDEM = [1, 3, 5, 7, 8, 6, 4, 2];   // ordem do desenho, no sentido horário a partir do topo
+  const R = 112;                             // raio que corresponde à avaliação 10
+  const K = Math.SQRT2 / 4;                  // (√2/4): área de cada triângulo = K · a · b
+  const AREA_MAX = K * 800;                  // ≈ 282,84 (todas as avaliações 10)
+  const FALTA_MAX = Math.SQRT2 / 8 * 800;    // ≈ 141,42 (avaliações alternando 10 e 0 no desenho)
+  const DIST_MAX = 10 * Math.sqrt(8);        // ≈ 28,28
+
+  const EXEMPLOS = {
+    xy:      { A: [2, 8, 2, 6, 4, 6, 4, 8],  B: [8, 6, 9, 3, 7, 2, 5, 2] },
+    escore:  { A: [0, 10, 0, 10, 0, 10, 0, 0], B: [0, 10, 0, 0, 10, 0, 0, 10] },
+    teto:    { A: [5, 5, 5, 5, 5, 5, 5, 5],  B: [10, 10, 0, 0, 0, 0, 0, 0] },
+    formato: { A: [2, 8, 2, 4, 2, 4, 2, 8],  B: [1, 4, 1, 2, 1, 2, 1, 4] },
+    zerar:   { A: [0, 0, 0, 0, 0, 0, 0, 0],  B: [0, 0, 0, 0, 0, 0, 0, 0] },
+  };
+
+  const estado = {
+    A: { nome: 'Plataforma A', x: EXEMPLOS.xy.A.slice() },
+    B: { nome: 'Plataforma B', x: EXEMPLOS.xy.B.slice() },
+  };
+  let exemploAtual = 'xy';
+
+  /* ---------- Contas do modelo ---------- */
+  const escore = x => x.reduce((s, t) => s + t * t, 0);
+  const ordemDesenho = x => ORDEM.map(n => x[n - 1]);              // vetor v
+  const girar = v => v.slice(1).concat(v[0]);                        // Pv
+  const somaVizinhos = x => { const v = ordemDesenho(x), p = girar(v); return v.reduce((s, t, k) => s + t * p[k], 0); };  // ⟨v, Pv⟩
+  const somaDif2 = x => { const v = ordemDesenho(x), p = girar(v); return v.reduce((s, t, k) => s + (t - p[k]) ** 2, 0); };
+  const soma = (x, ns) => ns.reduce((s, n) => s + x[n - 1], 0);
+  const interno = (a, b) => a.reduce((s, t, i) => s + t * b[i], 0);
+
+  function medidas(x) {
+    const S = escore(x), viz = somaVizinhos(x);
+    return {
+      S, viz,
+      branco: soma(x, [1, 2, 3]), preto: soma(x, [6, 7, 8]),
+      esq: soma(x, [2, 4, 6]), dir: soma(x, [3, 5, 7]),
+      area: K * viz, teto: K * S, falta: Math.SQRT2 / 8 * somaDif2(x),
+    };
+  }
+
+  const fmt = (v, d = 2) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  /* ---------- SVG ---------- */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, pai) {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (pai) pai.appendChild(e);
+    return e;
+  }
+  function direcao(n) {
+    const a = (-90 + 45 * ORDEM.indexOf(n)) * Math.PI / 180;
+    return [Math.cos(a), Math.sin(a)];
+  }
+  function pontoDe(n, valor, r) {
+    const [dx, dy] = direcao(n), t = valor / 10 * r;
+    return [dx * t, dy * t];
+  }
+  const pontosPoligono = (x, r) => ORDEM.map(n => pontoDe(n, x[n - 1], r).map(c => c.toFixed(2)).join(',')).join(' ');
+
+  function desenharBase(svg, r, comNomes) {
+    const g = el('g', { class: 'grade' }, svg);
+    for (let nivel = 10; nivel >= 2; nivel -= 2) {
+      el('polygon', { points: pontosPoligono(Array(8).fill(nivel), r), class: nivel === 10 ? 'aro externo' : 'aro' }, g);
+    }
+    for (const n of ORDEM) {
+      const [x, y] = pontoDe(n, 10, r);
+      el('line', { x1: 0, y1: 0, x2: x.toFixed(2), y2: y.toFixed(2), class: 'raio' }, g);
+    }
+    if (comNomes) {
+      for (let nivel = 2; nivel <= 10; nivel += 2) {
+        const [x, y] = pontoDe(1, nivel, r);
+        el('text', { x: (x + 5).toFixed(1), y: (y + 3.5).toFixed(1), class: 'escala' }, g).textContent = nivel;
+      }
+    }
+    const gr = el('g', { class: 'rotulos' }, svg);
+    const rs = r + 20;
+    for (const cd of CD) {
+      const [dx, dy] = direcao(cd.n), bx = dx * rs, by = dy * rs;
+      const gs = el('g', { class: 'selo ' + cd.grupo }, gr);
+      el('circle', { cx: bx.toFixed(2), cy: by.toFixed(2), r: 11 }, gs);
+      el('text', { x: bx.toFixed(2), y: (by + 4.2).toFixed(2), 'text-anchor': 'middle' }, gs).textContent = cd.n;
+      if (!comNomes) continue;
+      let ancora = 'middle', tx = bx, ty;
+      const lh = 12, nl = cd.curto.length;
+      if (dx > 0.3) { ancora = 'start'; tx = bx + 16; } else if (dx < -0.3) { ancora = 'end'; tx = bx - 16; }
+      if (Math.abs(dx) <= 0.3) ty = dy < 0 ? by - 17 - (nl - 1) * lh : by + 26;
+      else if (Math.abs(dy) < 0.3) ty = by + 4 - (nl - 1) * lh / 2;
+      else ty = dy < 0 ? by - 6 - (nl - 1) * lh : by + 13;
+      const t = el('text', { x: tx.toFixed(1), y: ty.toFixed(1), 'text-anchor': ancora, class: 'nome-cd' }, gr);
+      cd.curto.forEach((linha, i) => { el('tspan', { x: tx.toFixed(1), dy: i ? lh : 0 }, t).textContent = linha; });
+    }
+  }
+
+  /* ---------- Cartões interativos ---------- */
+  const ui = {};
+
+  function montarCartao(p) {
+    const card = document.querySelector(`.card[data-p="${p}"]`);
+    const svg = card.querySelector('.octo');
+    desenharBase(svg, R, true);
+    const poligono = el('polygon', { class: 'poligono' }, svg);
+    const gp = el('g', { class: 'pontos' }, svg);
+    const pontos = {};
+    for (const n of ORDEM) {
+      const cd = CD[n - 1];
+      const c = el('circle', {
+        class: 'ponto', r: 7.5, tabindex: 0, role: 'slider',
+        'aria-valuemin': 0, 'aria-valuemax': 10, 'data-n': n,
+      }, gp);
+      el('title', {}, c).textContent = `${cd.n}. ${cd.nome}`;
+      pontos[n] = c;
+      c.addEventListener('keydown', ev => teclado(ev, p, n));
+      c.addEventListener('focus', () => { marcar(p, n, true); });
+      c.addEventListener('blur', () => { marcar(p, n, false); });
+    }
+    const balao = el('g', { class: 'balao', visibility: 'hidden' }, svg);
+    const balaoFundo = el('rect', { rx: 7, ry: 7, width: 64, height: 24 }, balao);
+    const balaoTexto = el('text', { 'text-anchor': 'middle' }, balao);
+
+    // controles (um por core drive)
+    const caixa = card.querySelector('.controles');
+    const linhas = {};
+    for (const cd of CD) {
+      const lab = document.createElement('label');
+      lab.className = 'linha';
+      lab.dataset.n = cd.n;
+      lab.title = `${cd.n}. ${cd.nome}`;
+      lab.innerHTML = `<span class="mini ${cd.grupo}">${cd.n}</span>
+        <span class="rot">${cd.nome}</span>
+        <output>0</output>
+        <input type="range" min="0" max="10" step="1" value="0">`;
+      const input = lab.querySelector('input');
+      input.setAttribute('aria-label', `${cd.n}. ${cd.nome}, ${estado[p].nome}`);
+      input.addEventListener('input', () => definir(p, cd.n, Number(input.value)));
+      caixa.appendChild(lab);
+      linhas[cd.n] = { lab, input, out: lab.querySelector('output') };
+    }
+
+    card.querySelector('.zerar').addEventListener('click', () => {
+      estado[p].x = Array(8).fill(0);
+      exemploAtual = null;
+      atualizar();
+    });
+    const nome = card.querySelector('.nome');
+    nome.addEventListener('input', () => { estado[p].nome = nome.value.trim() || `Plataforma ${p}`; atualizar(); });
+
+    // arrastar: o raio é escolhido pelo ângulo do ponteiro; o valor, pela projeção no raio
+    let arraste = null;
+    svg.addEventListener('pointerdown', ev => {
+      const q = noSVG(svg, ev);
+      if (Math.hypot(q.x, q.y) > R + 16) return;
+      arraste = { id: ev.pointerId, n: null };
+      svg.setPointerCapture(ev.pointerId);
+      document.body.classList.add('arrastando');
+      aplicar(q);
+      ev.preventDefault();
+    });
+    svg.addEventListener('pointermove', ev => {
+      if (arraste && ev.pointerId === arraste.id) aplicar(noSVG(svg, ev));
+    });
+    const soltar = ev => {
+      if (!arraste || ev.pointerId !== arraste.id) return;
+      if (arraste.n) marcar(p, arraste.n, false);
+      arraste = null;
+      document.body.classList.remove('arrastando');
+    };
+    svg.addEventListener('pointerup', soltar);
+    svg.addEventListener('pointercancel', soltar);
+
+    function aplicar(q) {
+      if (!arraste.n) {
+        if (Math.hypot(q.x, q.y) < 10) return;          // perto do centro: espera o ponteiro indicar a direção
+        arraste.n = raioMaisProximo(q);
+        marcar(p, arraste.n, true);
+      }
+      const [dx, dy] = direcao(arraste.n);
+      const proj = (q.x * dx + q.y * dy) / R * 10;
+      definir(p, arraste.n, Math.max(0, Math.min(10, Math.round(proj))));
+    }
+
+    ui[p] = { card, svg, poligono, pontos, balao, balaoFundo, balaoTexto, linhas, perfil: card.querySelector('.perfil'), nome };
+  }
+
+  function noSVG(svg, ev) {
+    const pt = svg.createSVGPoint();
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function raioMaisProximo(q) {
+    const ang = Math.atan2(q.y, q.x);
+    let melhor = ORDEM[0], menor = Infinity;
+    for (const n of ORDEM) {
+      const [dx, dy] = direcao(n);
+      let d = Math.abs(ang - Math.atan2(dy, dx));
+      if (d > Math.PI) d = 2 * Math.PI - d;
+      if (d < menor) { menor = d; melhor = n; }
+    }
+    return melhor;
+  }
+  function teclado(ev, p, n) {
+    const v = estado[p].x[n - 1];
+    const mapa = { ArrowUp: v + 1, ArrowRight: v + 1, ArrowDown: v - 1, ArrowLeft: v - 1, PageUp: v + 2, PageDown: v - 2, Home: 0, End: 10 };
+    if (!(ev.key in mapa)) return;
+    ev.preventDefault();
+    definir(p, n, Math.max(0, Math.min(10, mapa[ev.key])));
+  }
+  function marcar(p, n, ligado) {
+    const u = ui[p];
+    u.pontos[n].classList.toggle('ativo', ligado);
+    u.linhas[n].lab.classList.toggle('ativo', ligado);
+    u.balao.setAttribute('visibility', ligado ? 'visible' : 'hidden');
+    if (ligado) posicionarBalao(p, n);
+  }
+  function posicionarBalao(p, n) {
+    const u = ui[p], v = estado[p].x[n - 1];
+    const [x, y] = pontoDe(n, v, R);
+    const [dx, dy] = direcao(n);
+    const bx = x + (dx >= 0 ? 14 : -78), by = y + (dy >= 0 ? 10 : -34);
+    u.balaoFundo.setAttribute('x', bx.toFixed(1));
+    u.balaoFundo.setAttribute('y', by.toFixed(1));
+    u.balaoTexto.setAttribute('x', (bx + 32).toFixed(1));
+    u.balaoTexto.setAttribute('y', (by + 16.5).toFixed(1));
+    u.balaoTexto.textContent = `CD ${n}: ${v}`;
+  }
+
+  function definir(p, n, valor) {
+    if (estado[p].x[n - 1] === valor) return;
+    estado[p].x[n - 1] = valor;
+    exemploAtual = null;
+    atualizar();
+    if (ui[p].balao.getAttribute('visibility') === 'visible') posicionarBalao(p, n);
+  }
+
+  /* ---------- Tabela ---------- */
+  const LINHAS = [
+    { grupo: 'Um produto de cada vez' },
+    { id: 'S',      nome: 'Escore de Chou',            desc: 'intensidade total · 0 a 800',            formula: 'S(x) = Σ xᵢ² = ‖x‖²',              max: 800,       casas: 0, lider: true },
+    { id: 'branco', nome: 'Índice do chapéu branco',   desc: 'core drives 1, 2 e 3 · 0 a 30',          formula: 'x₁ + x₂ + x₃',                      max: 30,        casas: 0, lider: true },
+    { id: 'preto',  nome: 'Índice do chapéu preto',    desc: 'core drives 6, 7 e 8 · 0 a 30',          formula: 'x₆ + x₇ + x₈',                      max: 30,        casas: 0, lider: true },
+    { id: 'esq',    nome: 'Lado esquerdo (extrínseco)', desc: 'core drives 2, 4 e 6 · 0 a 30',         formula: 'x₂ + x₄ + x₆',                      max: 30,        casas: 0, lider: true },
+    { id: 'dir',    nome: 'Lado direito (intrínseco)', desc: 'core drives 3, 5 e 7 · 0 a 30',          formula: 'x₃ + x₅ + x₇',                      max: 30,        casas: 0, lider: true },
+    { grupo: 'Área do octógono e Cauchy–Schwarz' },
+    { id: 'area',   nome: 'Área do octógono',          desc: 'tamanho do desenho',                     formula: 'A(x) = (√2/4)·⟨v, Pv⟩',             max: AREA_MAX,  casas: 2, lider: true },
+    { id: 'teto',   nome: 'Teto da área',              desc: 'desigualdade de Cauchy–Schwarz',         formula: '(√2/4)·S(x)',                       max: AREA_MAX,  casas: 2, lider: false },
+    { id: 'falta',  nome: 'Quanto falta para o teto',  desc: 'diferenças entre vizinhos no desenho',   formula: '(√2/8)·Σ (vₖ − vₖ₊₁)²',             max: FALTA_MAX, casas: 2, lider: false },
+  ];
+  const celulas = {};
+  function montarTabela() {
+    const corpo = document.getElementById('corpo');
+    for (const l of LINHAS) {
+      const tr = document.createElement('tr');
+      if (l.grupo) {
+        tr.className = 'grupo';
+        tr.innerHTML = `<td colspan="4">${l.grupo}</td>`;
+        corpo.appendChild(tr);
+        continue;
+      }
+      tr.innerHTML = `<td class="medida"><b>${l.nome}</b><small>${l.desc}</small></td>
+        <td class="formula">${l.formula}</td>
+        <td class="val A"><span class="num">0</span><span class="maior">maior</span><span class="barra"><i></i></span></td>
+        <td class="val B"><span class="num">0</span><span class="maior">maior</span><span class="barra"><i></i></span></td>`;
+      corpo.appendChild(tr);
+      celulas[l.id] = { A: tr.querySelector('.val.A'), B: tr.querySelector('.val.B') };
+    }
+  }
+
+  let montando = true;
+  function escrever(elemento, texto) {
+    if (elemento.textContent === texto) return;
+    elemento.textContent = texto;
+    if (montando) return;
+    elemento.classList.remove('pisca');
+    void elemento.offsetWidth;          // reinicia a animação
+    elemento.classList.add('pisca');
+  }
+
+  /* ---------- Gráfico sobreposto ---------- */
+  let sobreA, sobreB;
+  function montarSobreposto() {
+    const svg = document.getElementById('sobreposto');
+    desenharBase(svg, 118, false);
+    sobreB = el('polygon', { class: 'pB' }, svg);
+    sobreA = el('polygon', { class: 'pA' }, svg);
+  }
+
+  /* ---------- Atualização geral ---------- */
+  function atualizar() {
+    const xa = estado.A.x, xb = estado.B.x;
+    const m = { A: medidas(xa), B: medidas(xb) };
+
+    for (const p of ['A', 'B']) {
+      const u = ui[p], x = estado[p].x;
+      u.poligono.setAttribute('points', pontosPoligono(x, R));
+      for (const n of ORDEM) {
+        const [px, py] = pontoDe(n, x[n - 1], R);
+        const c = u.pontos[n];
+        c.setAttribute('cx', px.toFixed(2));
+        c.setAttribute('cy', py.toFixed(2));
+        c.setAttribute('aria-valuenow', x[n - 1]);
+        c.setAttribute('aria-label', `${n}. ${CD[n - 1].nome}, ${estado[p].nome}: ${x[n - 1]}`);
+        const li = u.linhas[n];
+        if (Number(li.input.value) !== x[n - 1]) li.input.value = x[n - 1];
+        li.input.style.setProperty('--pct', (x[n - 1] * 10) + '%');
+        escrever(li.out, String(x[n - 1]));
+      }
+      const mm = m[p];
+      const chapeu = mm.branco > mm.preto ? 'predomina o branco' : mm.branco < mm.preto ? 'predomina o preto' : 'empate';
+      const lado = mm.esq > mm.dir ? 'predomina o esquerdo' : mm.esq < mm.dir ? 'predomina o direito' : 'empate';
+      u.perfil.innerHTML = `<span>Chapéus: branco <b>${mm.branco}</b> × preto <b>${mm.preto}</b> · ${chapeu}</span>
+        <span>Lados: esquerdo <b>${mm.esq}</b> × direito <b>${mm.dir}</b> · ${lado}</span>`;
+      document.getElementById('th-' + p).textContent = estado[p].nome;
+      document.getElementById('leg-' + p).textContent = estado[p].nome;
+    }
+
+    // tabela
+    for (const l of LINHAS) {
+      if (l.grupo) continue;
+      const a = m.A[l.id], b = m.B[l.id];
+      for (const p of ['A', 'B']) {
+        const v = m[p][l.id], c = celulas[l.id][p];
+        escrever(c.querySelector('.num'), fmt(v, l.casas));
+        c.querySelector('.barra i').style.width = Math.min(100, v / l.max * 100).toFixed(1) + '%';
+        const lider = l.lider && Math.abs(a - b) > 1e-9 && (p === 'A' ? a > b : b > a);
+        c.classList.toggle('lider', lider);
+      }
+    }
+
+    // comparação
+    sobreA.setAttribute('points', pontosPoligono(xa, 118));
+    sobreB.setAttribute('points', pontosPoligono(xb, 118));
+    const pi = interno(xa, xb);
+    const d2 = xa.reduce((s, t, i) => s + (t - xb[i]) ** 2, 0);
+    const dist = Math.sqrt(d2);
+    escrever(document.getElementById('v-dist'), fmt(dist, 2));
+    document.getElementById('b-dist').style.width = (dist / DIST_MAX * 100).toFixed(1) + '%';
+    document.getElementById('confere').innerHTML =
+      `Confere pela lei dos cossenos: S(A) + S(B) − 2⟨x<sub>A</sub>, x<sub>B</sub>⟩ = ${m.A.S} + ${m.B.S} − 2·${pi} = ${m.A.S + m.B.S - 2 * pi} = ‖x<sub>A</sub> − x<sub>B</sub>‖².`;
+
+    const stCos = document.getElementById('st-cos');
+    const vCos = document.getElementById('v-cos');
+    if (m.A.S === 0 || m.B.S === 0) {
+      stCos.classList.add('indefinido');
+      escrever(vCos, 'indefinido');
+      document.getElementById('f-cos').textContent = 'uma das plataformas é o vetor nulo (todas as avaliações iguais a 0): o denominador é zero e não há ângulo a medir';
+      document.getElementById('b-cos').style.width = '0%';
+    } else {
+      stCos.classList.remove('indefinido');
+      const cos = Math.min(1, pi / Math.sqrt(m.A.S * m.B.S));
+      const graus = Math.acos(cos) * 180 / Math.PI;
+      vCos.innerHTML = '';
+      vCos.append(fmt(cos, 3));
+      const sm = document.createElement('small');
+      sm.textContent = `θ ≈ ${fmt(graus, 1)}°`;
+      vCos.append(sm);
+      if (!montando) { vCos.classList.remove('pisca'); void vCos.offsetWidth; vCos.classList.add('pisca'); }
+      document.getElementById('f-cos').textContent = 'só o formato do perfil · de 0 a 1 (1 = mesmas forças e fraquezas em proporção)';
+      document.getElementById('b-cos').style.width = (cos * 100).toFixed(1) + '%';
+    }
+
+    leituraRapida(m, pi);
+    vetores();
+    document.querySelectorAll('.exemplos button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ex === exemploAtual)));
+  }
+
+  /* ---------- Leitura rápida: frases que saem das contas ---------- */
+  function leituraRapida(m, pi) {
+    const nA = estado.A.nome, nB = estado.B.nome, frases = [];
+    const iguais = estado.A.x.every((t, i) => t === estado.B.x[i]);
+    if (m.A.S === 0 && m.B.S === 0) {
+      frases.push('As duas plataformas estão zeradas. Arraste os pontos ou escolha um exemplo.');
+    } else if (iguais) {
+      frases.push('As duas plataformas têm exatamente a mesma avaliação: distância 0 e cosseno 1.');
+    } else {
+      if (m.A.S === m.B.S && m.A.viz !== m.B.viz) {
+        frases.push(`Mesmo escore (${m.A.S}), desenhos diferentes: área de ${fmt(m.A.area)} em ${nA} e de ${fmt(m.B.area)} em ${nB}. O escore não enxerga o formato.`);
+      } else if ((m.A.S - m.B.S) * (m.A.viz - m.B.viz) < 0) {
+        const maisS = m.A.S > m.B.S ? nA : nB, maisA = m.A.viz > m.B.viz ? nA : nB;
+        frases.push(`Descompasso: ${maisS} tem o maior escore, mas ${maisA} tem o maior desenho.`);
+      } else if (m.A.S > 0 && m.B.S > 0 && m.A.S !== m.B.S && m.A.viz !== m.B.viz) {
+        const maior = m.A.S > m.B.S ? nA : nB;
+        frases.push(`Sem descompasso: ${maior} tem o maior escore e também o maior desenho.`);
+      }
+      if (m.A.S > 0 && m.B.S > 0 && pi * pi === m.A.S * m.B.S) {
+        frases.push('Mesmo formato: um vetor é múltiplo positivo do outro (cosseno 1). A diferença está só na intensidade, que aparece no escore.');
+      }
+    }
+    for (const p of ['A', 'B']) {
+      const mm = m[p];
+      if (mm.S > 0 && mm.viz === mm.S) frases.push(`${estado[p].nome} atinge o teto de Cauchy–Schwarz: todas as avaliações são iguais (octógono regular).`);
+      else if (mm.S > 0 && mm.viz === 0) frases.push(`${estado[p].nome} tem escore ${mm.S}, mas área zero: nenhum core drive ativo tem um vizinho ativo no desenho.`);
+    }
+    if ((m.A.S === 0) !== (m.B.S === 0)) frases.push('Cosseno indefinido: o cosseno exige os dois vetores diferentes do vetor nulo.');
+    document.getElementById('leitura').innerHTML = frases.map(f => `<li>${f}</li>`).join('');
+  }
+
+  /* ---------- Vetores x, v e Pv ---------- */
+  function vetores() {
+    const caixa = document.getElementById('vetores');
+    caixa.innerHTML = ['A', 'B'].map(p => {
+      const x = estado[p].x, v = ordemDesenho(x), pv = girar(v);
+      return `<div><h4>${estado[p].nome}</h4>
+        <p>x = (${x.join(', ')}) <span>— ordem dos core drives (1 a 8)</span></p>
+        <p>v = (${v.join(', ')}) <span>— ordem do desenho (1, 3, 5, 7, 8, 6, 4, 2)</span></p>
+        <p>Pv = (${pv.join(', ')}) <span>— v girado uma casa</span></p>
+        <p>⟨v, Pv⟩ = ${somaVizinhos(x)} <span>— soma dos produtos de vizinhos</span></p></div>`;
+    }).join('');
+  }
+
+  /* ---------- Exemplos ---------- */
+  document.querySelectorAll('.exemplos button').forEach(b => {
+    b.addEventListener('click', () => {
+      const ex = EXEMPLOS[b.dataset.ex];
+      estado.A.x = ex.A.slice();
+      estado.B.x = ex.B.slice();
+      exemploAtual = b.dataset.ex;
+      atualizar();
+    });
+  });
+
+  montarCartao('A');
+  montarCartao('B');
+  montarTabela();
+  montarSobreposto();
+  atualizar();
+  montando = false;
+})();
+</script>
+</body>
+</html>
