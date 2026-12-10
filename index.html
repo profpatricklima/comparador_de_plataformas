@@ -212,7 +212,6 @@
   .vetores p { margin: 3px 0; font-family: Cambria, Georgia, serif; font-size: 15.5px; }
   .vetores p span { color: var(--suave); font-family: Calibri, Carlito, "Segoe UI", system-ui, sans-serif; font-size: 13.5px; }
 
-  footer { max-width: 1320px; margin: 0 auto; padding: 8px 24px 32px; color: var(--suave); font-size: 13.5px; }
 
   /* resposta imediata: o número pisca quando muda */
   @keyframes pisca { 0% { background: rgba(233,162,59,.55); } 100% { background: transparent; } }
@@ -255,7 +254,10 @@
   <nav class="exemplos" aria-label="Exemplos prontos">
     <span>Exemplos:</span>
     <button type="button" data-ex="xy">Produtos X e Y</button>
-    <button type="button" data-ex="escore">Mesmo escore, desenhos diferentes</button>
+    <button type="button" data-ex="iguais">Plataformas iguais</button>
+    <button type="button" data-ex="escore">Mesmo escore, com zeros</button>
+    <button type="button" data-ex="escore2">Mesmo escore, sem zeros</button>
+    <button type="button" data-ex="descompasso">Maior escore, menor desenho</button>
     <button type="button" data-ex="teto">Teto de Cauchy–Schwarz</button>
     <button type="button" data-ex="formato">Mesmo formato, intensidades diferentes</button>
     <button type="button" data-ex="zerar">Zerar tudo</button>
@@ -336,13 +338,6 @@
     <div class="vetores" id="vetores"></div>
   </details>
 </main>
-
-<footer>
-  Octalysis: Yu-kai Chou. Nomes dos core drives em português: Fragelli e Ruskowski (2024).
-  O modelo compara o desenho motivacional segundo o Octalysis; ele não mede aprendizagem.
-  · Pesquisa PROFMAT/UnB — Patrick Lima.
-</footer>
-
 <script>
 (() => {
   'use strict';
@@ -367,7 +362,12 @@
 
   const EXEMPLOS = {
     xy:      { A: [2, 8, 2, 6, 4, 6, 4, 8],  B: [8, 6, 9, 3, 7, 2, 5, 2] },
+    iguais:  { A: [7, 8, 6, 5, 7, 4, 6, 5],  B: [7, 8, 6, 5, 7, 4, 6, 5] },
     escore:  { A: [0, 10, 0, 10, 0, 10, 0, 0], B: [0, 10, 0, 0, 10, 0, 0, 10] },
+    // as mesmas oito avaliações (9, 8, 7, 6, 4, 3, 2, 1) em posições diferentes: escore 260 nas duas
+    escore2: { A: [9, 7, 8, 4, 6, 2, 3, 1],  B: [9, 1, 2, 8, 7, 3, 4, 6] },
+    // A tem escore maior (416 contra 392), mas desenho bem menor
+    descompasso: { A: [10, 2, 2, 10, 10, 2, 2, 10], B: [7, 7, 7, 7, 7, 7, 7, 7] },
     teto:    { A: [5, 5, 5, 5, 5, 5, 5, 5],  B: [10, 10, 0, 0, 0, 0, 0, 0] },
     formato: { A: [2, 8, 2, 4, 2, 4, 2, 8],  B: [1, 4, 1, 2, 1, 2, 1, 4] },
     zerar:   { A: [0, 0, 0, 0, 0, 0, 0, 0],  B: [0, 0, 0, 0, 0, 0, 0, 0] },
